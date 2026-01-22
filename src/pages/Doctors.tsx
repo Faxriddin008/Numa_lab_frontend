@@ -40,12 +40,12 @@ export function Doctors() {
             transition={{ duration: 0.6 }}
             className="text-center max-w-3xl mx-auto"
           >
-            <h1 className="text-5xl mb-6">Our Expert Doctors</h1>
+            <h1 className="text-5xl mb-6">Bizning shifokorlar</h1>
             <p className="text-xl text-gray-600 leading-relaxed">
               Meet our team of highly qualified medical professionals dedicated to providing exceptional diagnostic care
             </p>
           </motion.div>
-        </div>
+        </div>  
       </section>
 
       {/* Doctors Grid */}
@@ -66,7 +66,7 @@ export function Doctors() {
                   <div className="bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 border border-gray-100">
                     {/* Doctor Image */}
                     <div className="relative overflow-hidden bg-gradient-to-br from-cyan-100 to-teal-100 aspect-square">
-                      <div className="absolute inset-0 flex items-center justify-center">
+                      <div className="absolute inset-0 flex items-center justify-center bg-cover bg-center bg-no-repeat ">
                         {doctor.image ? (
                           <img src={doctor.image} alt={doctor.full_name} className="w-full h-full object-cover" />
                         ) : (

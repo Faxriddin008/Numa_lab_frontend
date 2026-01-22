@@ -9,12 +9,18 @@ import {
   Heart,
   Activity,
   Shield,
-  Star,
   ArrowRight,
   Users,
   Clock,
   FileText
 } from 'lucide-react';
+
+// ✅ so'mni nuqtali format: 1290000 => 1.290.000
+function formatUZS(value: any) {
+  const n = typeof value === 'string' ? parseInt(value, 10) : Number(value);
+  if (!Number.isFinite(n)) return '';
+  return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
 
 export function Checkups() {
   const lang = useLang();
@@ -28,210 +34,78 @@ export function Checkups() {
 
   const mappedFromApi = useMemo(() => {
     return apiPackages.map((p, idx) => {
-      const name = pickLang(p, 'name', lang) || pickLang(p, 'title', lang);
-      const description = pickLang(p, 'description', lang) || pickLang(p, 'text', lang);
-      const rawFeatures = pickLang(p, 'features', lang) || pickLang(p, 'items', lang) || '';
-      const features = String(rawFeatures)
-        .split('\n')
-        .map((s) => s.trim())
-        .filter(Boolean);
+      const name = pickLang(p, 'name', lang) || 'Check-up';
+      const description = pickLang(p, 'description', lang) || '';
+
+      // ✅ duration_uz/duration_ru
+      const duration = pickLang(p, 'duration', lang) || '';
+
+      // ✅ target_uz/target_ru (sizda ideal o‘rnida ishlaydi)
+      const ideal = pickLang(p, 'target', lang) || '';
+
+      // ✅ Included Tests: tests[]
+      const features =
+        Array.isArray(p.tests)
+          ? p.tests
+            .map((t: any) => pickLang(t, 'title', lang))
+            .filter(Boolean)
+          : [];
+
+      // ✅ Key Benefits: benefits[]
+      const benefits =
+        Array.isArray(p.benefits)
+          ? p.benefits
+            .map((b: any) => pickLang(b, 'title', lang))
+            .filter(Boolean)
+          : [];
+
+      // ✅ Narx: so'mda + unit
+      const unit = pickLang(p, 'price_unit', lang) || (lang === 'ru' ? 'пакет' : 'paket');
+      const priceNum = p.price ?? 0;
+      const price = priceNum ? `${formatUZS(priceNum)} so'm` : '';
+
       return {
         id: String(p.id ?? idx),
-        name: name || 'Check-up',
-        price: p.price ? String(p.price) : '',
-        duration: p.duration ? String(p.duration) : '',
-        ideal: p.ideal ? String(p.ideal) : '',
+        name,
+        price,
+        duration,
+        ideal,
         icon: idx % 3 === 0 ? Activity : idx % 3 === 1 ? Heart : Shield,
-        color: idx % 3 === 0 ? 'from-blue-500 to-cyan-500' : idx % 3 === 1 ? 'from-rose-500 to-pink-500' : 'from-purple-500 to-indigo-500',
-        description: description || '',
-        features: features.length ? features : [],
-        benefits: [],
+        color:
+          idx % 3 === 0
+            ? 'from-blue-500 to-cyan-500'
+            : idx % 3 === 1
+              ? 'from-rose-500 to-pink-500'
+              : 'from-purple-500 to-indigo-500',
+        description,
+        features,
+        benefits,
+        unitLabel: unit, // ✅ per package o‘rniga ishlatamiz
+        featured: Boolean(p.featured), // backendda bo‘lmasa false
       };
     });
   }, [apiPackages, lang]);
 
-  const packages = mappedFromApi.length ? mappedFromApi : [
-    {
-      id: 'basic',
-      name: 'Basic Health Check',
-      price: '$199',
-      duration: '2-3 hours',
-      ideal: 'Young adults (18-35)',
-      icon: Activity,
-      color: 'from-blue-500 to-cyan-500',
-      description: 'Essential health screening for overall wellness assessment',
-      features: [
-        'Complete Blood Count (CBC)',
-        'Lipid Profile',
-        'Blood Sugar Test (Fasting & Random)',
-        'Liver Function Test',
-        'Kidney Function Test',
-        'Thyroid Profile (TSH)',
-        'Urinalysis',
-        'Blood Pressure Check',
-        'BMI Assessment',
-        'Basic Consultation with Physician'
-      ],
-      benefits: [
-        'Early disease detection',
-        'Baseline health metrics',
-        'Preventive care guidance'
-      ]
-    },
-    {
-      id: 'advanced',
-      name: 'Advanced Health Check',
-      price: '$499',
-      duration: '4-5 hours',
-      ideal: 'Adults (35-55)',
-      icon: Heart,
-      color: 'from-rose-500 to-pink-500',
-      description: 'Comprehensive screening with advanced diagnostics',
-      featured: true,
-      features: [
-        'All Basic Package Tests',
-        'Complete Thyroid Function',
-        'Vitamin D & B12 Levels',
-        'HbA1c (Diabetes Monitoring)',
-        'Electrocardiogram (ECG)',
-        'Echocardiogram',
-        'Chest X-Ray',
-        'Ultrasound Abdomen & Pelvis',
-        'Stress Test',
-        'Cancer Markers (Basic)',
-        'Bone Density Scan',
-        'Specialist Consultation'
-      ],
-      benefits: [
-        'Comprehensive health assessment',
-        'Cardiac health evaluation',
-        'Early cancer detection',
-        'Detailed health report'
-      ]
-    },
-    {
-      id: 'premium',
-      name: 'Premium Executive Check',
-      price: '$899',
-      duration: 'Full day',
-      ideal: 'Adults (55+)',
-      icon: Shield,
-      color: 'from-purple-500 to-indigo-500',
-      description: 'Most comprehensive health screening with VIP service',
-      features: [
-        'All Advanced Package Tests',
-        'Full Body MRI Scan',
-        'Cardiac CT (Calcium Score)',
-        'Complete Tumor Marker Panel',
-        'Pulmonary Function Test',
-        'Sleep Apnea Screening',
-        'Advanced Hormone Panel',
-        'Genetic Risk Assessment',
-        'Nutritional Assessment',
-        'Mental Health Screening',
-        'Eye Examination',
-        'Dental Screening',
-        'Personalized Health Report',
-        'Follow-up Consultation',
-        'Nutrition & Lifestyle Counseling'
-      ],
-      benefits: [
-        'Complete body screening',
-        'Personalized health plan',
-        'Priority appointment scheduling',
-        'Dedicated care coordinator',
-        'Annual health tracking'
-      ]
-    },
-    {
-      id: 'women',
-      name: "Women's Health Package",
-      price: '$399',
-      duration: '3-4 hours',
-      ideal: 'Women (all ages)',
-      icon: Heart,
-      color: 'from-pink-500 to-rose-500',
-      description: 'Specialized health check designed for women',
-      features: [
-        'Complete Blood Count',
-        'Thyroid Function Test',
-        'Hormone Panel (FSH, LH, Estrogen)',
-        'Vitamin D & B12',
-        'Bone Density Scan',
-        'Mammography',
-        'Pap Smear',
-        'Pelvic Ultrasound',
-        'Breast Ultrasound',
-        'Iron Studies',
-        'Gynecologist Consultation'
-      ],
-      benefits: [
-        'Reproductive health assessment',
-        'Breast cancer screening',
-        'Bone health evaluation',
-        'Hormonal balance check'
-      ]
-    },
-    {
-      id: 'cardiac',
-      name: 'Cardiac Health Package',
-      price: '$549',
-      duration: '3-4 hours',
-      ideal: 'At-risk individuals',
-      icon: Activity,
-      color: 'from-red-500 to-orange-500',
-      description: 'Specialized cardiac screening and monitoring',
-      features: [
-        'Complete Lipid Profile',
-        'Cardiac Enzyme Tests',
-        'Electrocardiogram (ECG)',
-        '2D Echocardiogram',
-        'Stress Test (TMT)',
-        'Holter Monitor (24hr)',
-        'Cardiac CT (Calcium Score)',
-        'Blood Pressure Monitoring',
-        'Diabetes Screening',
-        'Cardiologist Consultation',
-        'Personalized Cardiac Risk Assessment'
-      ],
-      benefits: [
-        'Heart disease screening',
-        'Stroke risk assessment',
-        'Personalized care plan',
-        'Expert cardiac consultation'
-      ]
-    },
-    {
-      id: 'diabetes',
-      name: 'Diabetes Management Package',
-      price: '$299',
-      duration: '2-3 hours',
-      ideal: 'Diabetic patients',
-      icon: Activity,
-      color: 'from-teal-500 to-emerald-500',
-      description: 'Comprehensive diabetes monitoring and management',
-      features: [
-        'Fasting Blood Sugar',
-        'Random Blood Sugar',
-        'HbA1c (3-month average)',
-        'Lipid Profile',
-        'Kidney Function Test',
-        'Liver Function Test',
-        'Microalbuminuria',
-        'Fundus Examination',
-        'Foot Examination',
-        'Blood Pressure Check',
-        'Endocrinologist Consultation',
-        'Diabetic Diet Counseling'
-      ],
-      benefits: [
-        'Blood sugar control tracking',
-        'Complication screening',
-        'Medication adjustment',
-        'Lifestyle guidance'
-      ]
-    }
-  ];
+  // API bo‘lsa shuni ko‘rsatadi, bo‘lmasa demo data
+  const packages =
+    mappedFromApi.length
+      ? mappedFromApi
+      : [
+        {
+          id: 'basic',
+          name: 'Basic Health Check',
+          price: '199.000 so\'m',
+          duration: '2-3 soat',
+          ideal: 'Yoshlar (18-35)',
+          icon: Activity,
+          color: 'from-blue-500 to-cyan-500',
+          description: 'Umumiy sog‘liq holatini baholash uchun basic tekshiruv',
+          features: ['CBC', 'Lipid', 'Glyukoza'],
+          benefits: ['Erta aniqlash', 'Nazorat', 'Profilaktika'],
+          unitLabel: "paket",
+          featured: false,
+        },
+      ];
 
   return (
     <div className="overflow-hidden">
@@ -261,7 +135,7 @@ export function Checkups() {
               { icon: Users, label: '10,000+ Screenings', color: 'text-cyan-600' },
               { icon: Clock, label: 'Quick Results', color: 'text-teal-600' },
               { icon: FileText, label: 'Detailed Reports', color: 'text-blue-600' }
-            ].map((item, index) => (
+            ].map((item) => (
               <div key={item.label} className="bg-white rounded-xl p-4 shadow-lg flex items-center gap-4">
                 <item.icon className={`w-8 h-8 ${item.color}`} />
                 <span className="font-medium text-gray-700">{item.label}</span>
@@ -284,9 +158,8 @@ export function Checkups() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ delay: index * 0.1 }}
-                  className={`bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 ${
-                    pkg.featured ? 'ring-2 ring-cyan-500 lg:scale-105' : 'border border-gray-100'
-                  }`}
+                  className={`bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 ${pkg.featured ? 'ring-2 ring-cyan-500 lg:scale-105' : 'border border-gray-100'
+                    }`}
                 >
                   {pkg.featured && (
                     <div className="bg-gradient-to-r from-cyan-600 to-teal-600 text-white text-center py-2 px-4 text-sm font-medium">
@@ -303,33 +176,42 @@ export function Checkups() {
                         </div>
                         <h3 className="text-2xl font-semibold mb-2">{pkg.name}</h3>
                         <p className="text-gray-600 text-sm mb-2">{pkg.description}</p>
+
                         <div className="flex items-center gap-4 text-sm text-gray-500">
-                          <span className="flex items-center gap-1">
-                            <Clock className="w-4 h-4" />
-                            {pkg.duration}
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <Users className="w-4 h-4" />
-                            {pkg.ideal}
-                          </span>
+                          {!!pkg.duration && (
+                            <span className="flex items-center gap-1">
+                              <Clock className="w-4 h-4" />
+                              {pkg.duration}
+                            </span>
+                          )}
+                          {!!pkg.ideal && (
+                            <span className="flex items-center gap-1">
+                              <Users className="w-4 h-4" />
+                              {pkg.ideal}
+                            </span>
+                          )}
                         </div>
                       </div>
+
                       <div className="text-right">
                         <div className="text-3xl font-bold text-cyan-600">{pkg.price}</div>
-                        <div className="text-sm text-gray-500">per package</div>
+                        <div className="text-sm text-gray-500">per {pkg.unitLabel}</div>
                       </div>
                     </div>
 
                     {/* Features */}
                     <div className="mb-6">
                       <h4 className="font-semibold text-gray-900 mb-3">Included Tests:</h4>
-                      <div className="grid gap-2 max-h-64 overflow-y-auto pr-2">
-                        {pkg.features.map((feature) => (
+                      <div className="grid gap-2 max-h-64 overflow-y-auto pr-3 scrollbar-thin">
+                        {(pkg.features ?? []).map((feature: string) => (
                           <div key={feature} className="flex items-start gap-2">
                             <CheckCircle className="w-4 h-4 text-green-500 flex-shrink-0 mt-0.5" />
                             <span className="text-sm text-gray-600">{feature}</span>
                           </div>
                         ))}
+                        {!pkg.features?.length && (
+                          <div className="text-sm text-gray-400">No tests listed</div>
+                        )}
                       </div>
                     </div>
 
@@ -337,22 +219,24 @@ export function Checkups() {
                     <div className="mb-6">
                       <h4 className="font-semibold text-gray-900 mb-3">Key Benefits:</h4>
                       <div className="flex flex-wrap gap-2">
-                        {pkg.benefits.map((benefit) => (
+                        {(pkg.benefits ?? []).map((benefit: string) => (
                           <span key={benefit} className="px-3 py-1 bg-cyan-50 text-cyan-700 rounded-full text-xs">
                             {benefit}
                           </span>
                         ))}
+                        {!pkg.benefits?.length && (
+                          <span className="text-sm text-gray-400">No benefits listed</span>
+                        )}
                       </div>
                     </div>
 
                     {/* CTA */}
                     <Link
                       to={withLang('/contact', lang)}
-                      className={`block text-center py-3 rounded-xl transition-all duration-200 font-medium ${
-                        pkg.featured
+                      className={`block text-center py-3 rounded-xl transition-all duration-200 font-medium ${pkg.featured
                           ? 'bg-gradient-to-r from-cyan-600 to-teal-600 text-white hover:from-cyan-700 hover:to-teal-700 shadow-lg'
                           : 'bg-gray-100 text-gray-900 hover:bg-gray-200'
-                      }`}
+                        }`}
                     >
                       Book This Package
                     </Link>
@@ -376,26 +260,10 @@ export function Checkups() {
 
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
             {[
-              {
-                icon: Shield,
-                title: 'Comprehensive',
-                description: 'All-inclusive packages covering essential health parameters'
-              },
-              {
-                icon: Users,
-                title: 'Expert Team',
-                description: 'Experienced doctors and certified technicians'
-              },
-              {
-                icon: Clock,
-                title: 'Quick Reports',
-                description: 'Fast turnaround with detailed health insights'
-              },
-              {
-                icon: Heart,
-                title: 'Personalized Care',
-                description: 'Customized recommendations based on your results'
-              }
+              { icon: Shield, title: 'Comprehensive', description: 'All-inclusive packages covering essential health parameters' },
+              { icon: Users, title: 'Expert Team', description: 'Experienced doctors and certified technicians' },
+              { icon: Clock, title: 'Quick Reports', description: 'Fast turnaround with detailed health insights' },
+              { icon: Heart, title: 'Personalized Care', description: 'Customized recommendations based on your results' }
             ].map((feature, index) => (
               <motion.div
                 key={feature.title}
